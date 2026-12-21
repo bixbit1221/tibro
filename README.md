@@ -99,3 +99,14 @@ Before switching nodes the watchdog makes sure the internet itself works. It ope
 If the uplink really is down ("external network unreachable" in the log) the watchdog does nothing, because switching nodes cannot help.
 
 The fallback order is Remnawave, Happ, Provider 3. A fallback subscription only helps if its nodes really pass traffic, so test it before you need it: put all nodes of the first provider on the exclusion list and run `sh /etc/tibro/watchdog.sh --force`. The log should show a switch to the next provider followed by "data flows". Providers you do not use can be removed from the `for p in ...` line in `watchdog.sh`.
+
+## XHTTP nodes: mode, extra and fm
+
+Some providers publish XHTTP nodes whose links carry `mode=` (for example `packet-up`), `extra={...}` and `fm={...}` (a `finalmask` object, typically TLS ClientHello fragmentation). They only work if these parameters are applied. `update-sub.sh` therefore stores every vless/hysteria2 link next to the node JSON as `<provider>.raw`, with the UUID/password part removed, and `build-config.sh` reads `mode`, `extra` and `fm` for the selected node from that file and writes them into the xhttpSettings / streamSettings of the generated config. Without these parameters the connection to such nodes opens but no data passes (the watchdog reports "no data" for every node of that subscription).
+
+Check what a given node would produce without touching the running config:
+
+    sh /etc/tibro/build-config.sh /etc/tibro/nodes/<provider>.json <index> > /tmp/cfg.json
+    xray run -test -c /tmp/cfg.json
+
+Tested with xray 26.3.27. The parameters are applied to XHTTP nodes only; other transports are generated as before. Node lists of some providers are regenerated on every update, so a node index is not stable: use the watchdog or pick the node by name after each update.
