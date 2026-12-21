@@ -118,3 +118,12 @@ Tested with xray 26.3.27. The parameters are applied to XHTTP nodes only; other 
 When the subscription host cannot be resolved (the tunnel DNS is down), `fetchwrap.sh` resolves it through DNS-over-HTTPS (dns.google, pinned to 8.8.8.8) and retries, so the refresh still works.
 
 The watchdog now refreshes the subscriptions (at most once every 10 minutes) before it searches for another node: if the stored list was simply stale, the data flows again after the refresh and nothing else is switched. Set `NOREFRESH=1` to skip that step, for example when testing the failover with `sh /etc/tibro/watchdog.sh --force`.
+
+## Shadowsocks nodes
+
+`ss://` links in a subscription are now parsed like vless and hysteria2 ones (SIP002 `ss://BASE64(method:password)@host:port#name`, plain `method:password` userinfo, and the legacy fully base64-encoded form). They appear in the provider list with the `ss` transport and can be selected by the watchdog like any other node. For these nodes the node JSON stores `method|password` in the `password` field, and `build-config.sh` generates an xray `shadowsocks` outbound (`address`, `port`, `method`, `password`).
+
+Limitations: SIP003 plugins (`plugin=` parameter, for example v2ray-plugin or obfs) are not supported by xray and such nodes will not work. A node whose method or password contains one of the characters `" \ , { } : |` is skipped and a line is written to `tibro.log`. Recent xray versions print a deprecation warning for Shadowsocks and it may be removed in the future; if the watchdog finds no working data path through an `ss` node it simply skips it. Test a node without touching the running config:
+
+    sh /etc/tibro/build-config.sh /etc/tibro/nodes/<provider>.json <index> > /tmp/cfg.json
+    xray run -test -c /tmp/cfg.json
