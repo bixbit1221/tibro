@@ -44,6 +44,19 @@ net_ok() {
     ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 || ping -c1 -W2 77.88.8.8 >/dev/null 2>&1
 }
 ban() { echo $(( $(date +%s) + BAN_SEC )) > "$STATE/ban.$1.$2"; }
+refresh_subs() {
+    [ -n "$NOREFRESH" ] && return 0
+    [ "$MODE" = "--dry" ] && return 0
+    last=$(cat "$STATE/lastrefresh" 2>/dev/null || echo 0); now=$(date +%s)
+    [ $((now - last)) -lt 600 ] && return 0
+    echo "$now" > "$STATE/lastrefresh"
+    say "нет данных - обновляю подписки перед поиском ноды"
+    sh /etc/tibro/update-sub.sh >/dev/null 2>&1
+    . "$CONF"
+    sleep 10
+    if tunnel_ok; then say "после обновления подписки данные идут"; return 2; fi
+    return 0
+}
 is_banned() { f="$STATE/ban.$1.$2"; [ -f "$f" ] || return 1; [ "$(date +%s)" -lt "$(cat "$f")" ]; }
 
 list_nodes() {
@@ -115,6 +128,7 @@ try_provider() {
 }
 
 failover() {
+    refresh_subs; [ $? = 2 ] && return 0
     cur_prov="$ACTIVE_PROVIDER"; cur="$ACTIVE_NODE"
     [ "$MODE" = "--dry" ] || ban "$cur_prov" "$cur"
     try_provider "$cur_prov" "$cur" && return 0

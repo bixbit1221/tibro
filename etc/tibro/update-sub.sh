@@ -35,7 +35,7 @@ b64decode() {
 }
 
 # --- Скачать подписку ---
-fetch_sub() {
+fetch_sub_orig() {
     local url="$1"
     local ip="$2"
     local out="$3"
@@ -180,6 +180,7 @@ EOF
 # ============================================================
 # REMNAWAVE
 # ============================================================
+. /etc/tibro/fetchwrap.sh
 log "Обновляем Remnawave..."
 fetch_sub "$SUB_REMNAWAVE" "$IP_REMNAWAVE" "$TMP/remnawave_raw"
 
@@ -254,3 +255,4 @@ fix_json() {
 fix_json "$NODES_DIR/happ.json"
 fix_json "$NODES_DIR/remnawave.json"
 log "JSON очищен от артефактов"
+sh /etc/tibro/resync.sh

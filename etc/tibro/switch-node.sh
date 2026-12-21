@@ -11,6 +11,9 @@ log() { echo "[$(date '+%H:%M:%S')] $1" >> "$LOG"; }
 
 do_switch() {
     save_active() {
+        N=$(jsonfilter -q -i "$NODES_DIR/${PROVIDER}.json" -e "@[$NODE_IDX].name" | tr -d '/&|\\$`"')
+        grep -q '^ACTIVE_NAME=' "$CONF" || echo 'ACTIVE_NAME=""' >> "$CONF"
+        sed -i "s/^ACTIVE_NAME=.*/ACTIVE_NAME=\"$N\"/" "$CONF"
         sed -i "s/^ACTIVE_PROVIDER=.*/ACTIVE_PROVIDER=\"${PROVIDER}\"/" "$CONF"
         sed -i "s/^ACTIVE_NODE=.*/ACTIVE_NODE=\"${NODE_IDX}\"/" "$CONF"
     }
