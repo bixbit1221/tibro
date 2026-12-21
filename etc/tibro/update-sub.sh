@@ -80,12 +80,14 @@ parse_nodes_to_json() {
     local infile="$1"
     local outfile="$2"
     local first=1
+    : > "${outfile%.json}.raw"
 
     echo '[' > "$outfile"
 
     while IFS= read -r line || [ -n "$line" ]; do
         line=$(echo "$line" | tr -d '\r\n ')
         [ -z "$line" ] && continue
+        case "$line" in vless://*|hysteria2://*) echo "$line" | sed "s#^\([a-z0-9]*://\)[^@]*@#\1#" >> "${outfile%.json}.raw" ;; esac
 
         if echo "$line" | grep -q "^vless://"; then
             local uuid host port params name transport security sni path_v ws_host service authority

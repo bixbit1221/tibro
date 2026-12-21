@@ -27,6 +27,18 @@ PASSWORD=$(get_field "password")
 UP=$(get_field "up")
 DOWN=$(get_field "down")
 [ -z "$PROTOCOL" ] && PROTOCOL="vless"
+RAW_FILE="${NODE_FILE%.json}.raw"
+XMODE=""; XEXTRA=""; XFM=""
+urldec() { echo "$1" | awk '{ s=$0; out=""; hex="0123456789ABCDEF"; while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) { out = out substr(s,1,RSTART-1); h=toupper(substr(s,RSTART+1,2)); v=(index(hex,substr(h,1,1))-1)*16+(index(hex,substr(h,2,1))-1); out = out sprintf("%c", v); s=substr(s,RSTART+RLENGTH) } print out s }'; }
+if [ -f "$RAW_FILE" ]; then
+    RAW_QS=$(sed -n "$((NODE_IDX + 1))p" "$RAW_FILE" | sed 's|[^?]*?||;s|#.*||' | tr '&' '\n')
+    XMODE=$(echo "$RAW_QS" | grep '^mode=' | head -1 | cut -d= -f2-)
+    XEXTRA=$(echo "$RAW_QS" | grep '^extra=' | head -1 | cut -d= -f2-)
+    XFM=$(echo "$RAW_QS" | grep '^fm=' | head -1 | cut -d= -f2-)
+    [ -n "$XEXTRA" ] && XEXTRA=$(urldec "$XEXTRA")
+    [ -n "$XFM" ] && XFM=$(urldec "$XFM")
+fi
+[ -z "$XMODE" ] && XMODE="auto"
 
 [ -z "$SNI" ]       && SNI="$HOST"
 [ -z "$PATH_V" ]    && PATH_V="/"
@@ -68,6 +80,7 @@ build_stream() {
         xhttp)
             printf '      "streamSettings": {\n'
             printf '        "network": "xhttp",\n'
+            [ -n "$XFM" ] && printf '        "finalmask": %s,\n' "$XFM"
             printf '        "security": "%s",\n' "$SECURITY"
             printf '        "tlsSettings": {\n'
             printf '          "serverName": "%s",\n' "$SNI"
@@ -78,7 +91,8 @@ build_stream() {
             printf '        "xhttpSettings": {\n'
             printf '          "path": "%s",\n' "$PATH_V"
             printf '          "host": "%s",\n' "$WS_HOST"
-            printf '          "mode": "auto"\n'
+            [ -n "$XEXTRA" ] && printf '          "extra": %s,\n' "$XEXTRA"
+            printf '          "mode": "%s"\n' "$XMODE"
             printf '        }\n'
             printf '      }\n'
             ;;
