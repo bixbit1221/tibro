@@ -77,6 +77,20 @@ is_known_protocol() {
 
 # --- Конвертация vless:// и hysteria2:// строк в единый JSON ---
 parse_nodes_to_json() {
+    local infile="$1" outfile="$2"
+    local base="${outfile%.json}"
+    parse_nodes_to_json_raw "$infile" "${base}.new.json"
+    local n
+    n=$(grep -c '"name"' "${base}.new.json" 2>/dev/null)
+    if [ "${n:-0}" -gt 0 ]; then
+        mv "${base}.new.json" "$outfile"
+        mv "${base}.new.raw" "${base}.raw"
+    else
+        log "ВНИМАНИЕ: подписка вернула 0 нод - старый список $(basename "$outfile") сохранён"
+        rm -f "${base}.new.json" "${base}.new.raw"
+    fi
+}
+parse_nodes_to_json_raw() {
     local infile="$1"
     local outfile="$2"
     local first=1
