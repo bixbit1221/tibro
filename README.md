@@ -110,3 +110,11 @@ Check what a given node would produce without touching the running config:
     xray run -test -c /tmp/cfg.json
 
 Tested with xray 26.3.27. The parameters are applied to XHTTP nodes only; other transports are generated as before. Node lists of some providers are regenerated on every update, so a node index is not stable: use the watchdog or pick the node by name after each update.
+
+## Subscription refresh and node tracking
+
+`update-sub.sh` runs from cron once an hour. After each refresh `resync.sh` keeps the active node stable even when a provider reorders or regenerates its node list: the node is remembered by name (`ACTIVE_NAME` in `tibro.conf`, written by `switch-node.sh`), its new index is looked up after every update, and if the generated xray config for it changed (for example the provider rotated the address) the config is rebuilt and xray is restarted. If the node is no longer in the subscription the log says so and the watchdog picks another one when data stops flowing.
+
+When the subscription host cannot be resolved (the tunnel DNS is down), `fetchwrap.sh` resolves it through DNS-over-HTTPS (dns.google, pinned to 8.8.8.8) and retries, so the refresh still works.
+
+The watchdog now refreshes the subscriptions (at most once every 10 minutes) before it searches for another node: if the stored list was simply stale, the data flows again after the refresh and nothing else is switched. Set `NOREFRESH=1` to skip that step, for example when testing the failover with `sh /etc/tibro/watchdog.sh --force`.
