@@ -9,6 +9,8 @@ MAX_FAILS=3
 BAN_SEC=1800
 MAX_TRY=5
 MODE="$1"
+# TCP-проверка сети: адреса через пробел (например, ваш VPS и любой стабильный сайт)
+NETCHECK_HOSTS="${NETCHECK_HOSTS:-64.233.163.145 1.1.1.1}"
 
 log() { echo "[$(date '+%H:%M:%S')] [watchdog] $1" >> "$LOG"; }
 say() { if [ "$MODE" = "--dry" ]; then echo "$1"; else log "$1"; fi; }
@@ -34,7 +36,13 @@ tunnel_ok() {
     echo "$out" | grep -qi "timed out\|no servers could be reached" && return 1
     return 0
 }
-net_ok() { ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 || ping -c1 -W2 77.88.8.8 >/dev/null 2>&1; }
+net_ok() {
+    for t in $NETCHECK_HOSTS; do
+        c=$(curl -sk -m 4 -o /dev/null -w "%{time_connect}" "https://$t:443" 2>/dev/null)
+        awk -v c="$c" 'BEGIN{exit !(c+0>0)}' && return 0
+    done
+    ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 || ping -c1 -W2 77.88.8.8 >/dev/null 2>&1
+}
 ban() { echo $(( $(date +%s) + BAN_SEC )) > "$STATE/ban.$1.$2"; }
 is_banned() { f="$STATE/ban.$1.$2"; [ -f "$f" ] || return 1; [ "$(date +%s)" -lt "$(cat "$f")" ]; }
 
