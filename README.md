@@ -89,3 +89,13 @@ Forced run (really switches, internet may drop for a minute or two):
 ## xray without geoip.dat
 
 Stock OpenWrt packages of xray ship without `geoip.dat`. A routing rule such as `geoip:private` then makes xray fail at start (`failed to open file: geoip.dat`) and procd gives up after a few crashes, while the TPROXY rules stay loaded and clients lose internet. For that reason `build-config.sh` lists the private subnets explicitly (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16, ::1/128, fc00::/7, fe80::/10) instead of using `geoip:private`. If you add your own `geoip:` or `geosite:` rules, install the data files first.
+
+## Network check and fallback subscriptions
+
+Before switching nodes the watchdog makes sure the internet itself works. It opens a TCP connection to the hosts listed in `NETCHECK_HOSTS` (default `64.233.163.145 1.1.1.1`) and only falls back to ICMP ping if none of them answers. A single lost ping therefore no longer stops it from acting, and a network that drops ICMP is handled correctly. Set your own hosts in `tibro.conf`, for example a VPS of yours that is always reachable:
+
+    NETCHECK_HOSTS="203.0.113.10 64.233.163.145"
+
+If the uplink really is down ("external network unreachable" in the log) the watchdog does nothing, because switching nodes cannot help.
+
+The fallback order is Remnawave, Happ, Provider 3. A fallback subscription only helps if its nodes really pass traffic, so test it before you need it: put all nodes of the first provider on the exclusion list and run `sh /etc/tibro/watchdog.sh --force`. The log should show a switch to the next provider followed by "data flows". Providers you do not use can be removed from the `for p in ...` line in `watchdog.sh`.
