@@ -127,3 +127,7 @@ Limitations: SIP003 plugins (`plugin=` parameter, for example v2ray-plugin or ob
 
     sh /etc/tibro/build-config.sh /etc/tibro/nodes/<provider>.json <index> > /tmp/cfg.json
     xray run -test -c /tmp/cfg.json
+
+## Failed subscription updates
+
+If a subscription request fails or returns no usable nodes (for example HTTP 404 after the link was changed or revoked), `update-sub.sh` keeps the previous node list instead of overwriting it with an empty one, and writes a warning to `tibro.log` (the text is in Russian: "subscription returned 0 nodes - old list kept"). A running xray keeps working in any case, because it uses the already generated config, not the node list.
