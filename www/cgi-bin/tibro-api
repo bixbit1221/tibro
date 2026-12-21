@@ -38,7 +38,7 @@ case "$ACTION" in
         echo '{"ok":true}'
         ;;
     setsub)
-        if [ -n "$PROVIDER" ] && [ -n "$URLPARAM" ]; then
+        if [ -n "$PROVIDER" ] && echo "$QUERY_STRING" | grep -q "url="; then
             DECODED_URL=$(urldecode "$URLPARAM")
             ESCAPED_URL=$(printf '%s' "$DECODED_URL" | sed 's/[&|]/\\&/g')
             case "$PROVIDER" in

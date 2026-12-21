@@ -152,7 +152,7 @@ return view.extend({
         window.saveSubRW = function() {
             var inp = document.getElementById('sub-url-rw');
             var st = document.getElementById('sub-status-rw');
-            if (!inp || !inp.value.trim()) return;
+            if (!inp) return; if (!inp.value.trim() && !window.confirm('Удалить подписку и очистить список нод?')) return;
             if (st) st.textContent = 'Сохранение...';
             getApi('action=setsub&provider=remnawave&url=' + encodeURIComponent(inp.value.trim()))
             .then(function(d) {

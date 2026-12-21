@@ -152,7 +152,7 @@ return view.extend({
         window.saveSubProvider3 = function() {
             var inp = document.getElementById('sub-url-p3');
             var st = document.getElementById('sub-status-p3');
-            if (!inp || !inp.value.trim()) return;
+            if (!inp) return; if (!inp.value.trim() && !window.confirm('Удалить подписку и очистить список нод?')) return;
             if (st) st.textContent = 'Сохранение...';
             getApi('action=setsub&provider=provider3&url=' + encodeURIComponent(inp.value.trim()))
             .then(function(d) {

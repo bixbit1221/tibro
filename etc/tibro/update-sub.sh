@@ -102,6 +102,82 @@ parse_nodes_to_json_raw() {
         line=$(echo "$line" | tr -d '\r\n ')
         [ -z "$line" ] && continue
         case "$line" in vless://*|hysteria2://*) echo "$line" | sed "s#^\([a-z0-9]*://\)[^@]*@#\1#" >> "${outfile%.json}.raw" ;; esac
+        case "$line" in hy2://*)
+            line="hysteria2://${line#hy2://}"
+            echo "$line" | sed "s#^\([a-z0-9]*://\)[^@]*@#\1#" >> "${outfile%.json}.raw" ;;
+        esac
+        case "$line" in tuic://*|hysteria://*|anytls://*|ssr://*|wg://*|wireguard://*|mieru://*|naive*://*|juicity://*|brook://*)
+            log "протокол ${line%%://*} не поддерживается ядром xray: строка пропущена"; continue ;;
+        esac
+        case "$line" in vmess://*)
+            vm_j=$(b64u "${line#vmess://}")
+            vm_id=$(json_str "$vm_j" id); vm_h=$(json_str "$vm_j" add); vm_p=$(json_str "$vm_j" port)
+            vm_n=$(json_str "$vm_j" net); vm_t=$(json_str "$vm_j" tls); vm_s=$(json_str "$vm_j" sni)
+            vm_hh=$(json_str "$vm_j" host); vm_pa=$(json_str "$vm_j" path); vm_ty=$(json_str "$vm_j" type)
+            vm_aid=$(json_str "$vm_j" aid); vm_scy=$(json_str "$vm_j" scy)
+            vm_al=$(json_str "$vm_j" alpn | sed 's/,/%2C/g'); vm_fp=$(json_str "$vm_j" fp)
+            vm_nm=$(json_str "$vm_j" ps | tr -cd 'A-Za-z0-9 ._-')
+            [ -z "$vm_n" ] && vm_n="tcp"
+            case "$vm_n" in
+                tcp|raw) vm_tr="tcp" ;;
+                ws|grpc|kcp|httpupgrade|xhttp) vm_tr="$vm_n" ;;
+                splithttp) vm_tr="xhttp" ;;
+                *) log "vmess: транспорт $vm_n не поддерживается: строка пропущена"; continue ;;
+            esac
+            case "$vm_t" in tls) vm_sec="tls" ;; reality) vm_sec="reality" ;; *) vm_sec="none" ;; esac
+            vm_svc=""; [ "$vm_tr" = "grpc" ] && vm_svc="$vm_pa"
+            [ -z "$vm_s" ] && vm_s="$vm_h"
+            [ -z "$vm_hh" ] && vm_hh="$vm_h"
+            [ -z "$vm_pa" ] && vm_pa="/"
+            [ -z "$vm_aid" ] && vm_aid=0
+            [ -z "$vm_scy" ] && vm_scy="auto"
+            case "$vm_p" in ''|*[!0-9]*) log "vmess: не удалось разобрать порт"; continue ;; esac
+            if [ -z "$vm_id" ] || [ -z "$vm_h" ]; then log "vmess: не удалось разобрать ссылку"; continue; fi
+            [ -z "$vm_nm" ] && vm_nm="VMess $vm_h"
+            echo "vmess://${vm_h}:${vm_p}?aid=${vm_aid}&scy=${vm_scy}&headerType=${vm_ty}&alpn=${vm_al}&fp=${vm_fp}" >> "${outfile%.json}.raw"
+            emit_node "$vm_nm" vmess "$vm_id" "" "$vm_h" "$vm_p" "$vm_tr" "$vm_sec" "$vm_s" "$vm_pa" "$vm_hh" "$vm_svc" "" "" ""
+            continue ;;
+        esac
+        case "$line" in trojan://*)
+            tj_pw=$(echo "$line" | sed 's|^trojan://||;s|@.*||;s/%3[Aa]/:/g;s/%2[Bb]/+/g;s/%2[Ff]/\//g;s/%3[Dd]/=/g;s/%40/@/g')
+            tj_h=$(echo "$line" | sed 's|^trojan://[^@]*@||;s|:.*||')
+            tj_o=$(echo "$line" | sed 's|^trojan://[^@]*@[^:]*:||;s|[?#/].*||')
+            tj_q=$(echo "$line" | sed 's|[^?]*?||;s|#.*||')
+            tj_nm=$(decode_name "$(echo "$line" | sed 's|.*#||')")
+            tj_tr=$(echo "$tj_q" | grep -o 'type=[^&]*' | cut -d= -f2)
+            tj_sec=$(echo "$tj_q" | grep -o 'security=[^&]*' | cut -d= -f2)
+            tj_s=$(echo "$tj_q" | grep -o 'sni=[^&]*' | cut -d= -f2)
+            tj_pa=$(echo "$tj_q" | grep -o 'path=[^&]*' | cut -d= -f2 | sed 's|%2F|/|g')
+            tj_hh=$(echo "$tj_q" | grep -o 'host=[^&]*' | cut -d= -f2)
+            tj_sv=$(echo "$tj_q" | grep -o 'serviceName=[^&]*' | cut -d= -f2)
+            tj_au=$(echo "$tj_q" | grep -o 'authority=[^&]*' | cut -d= -f2)
+            [ -z "$tj_tr" ] && tj_tr="tcp"; [ -z "$tj_sec" ] && tj_sec="tls"
+            [ -z "$tj_s" ] && tj_s="$tj_h"; [ -z "$tj_pa" ] && tj_pa="/"; [ -z "$tj_hh" ] && tj_hh="$tj_h"
+            case "$tj_pw" in ''|*'"'*|*'\'*|*,*|*'}'*|*'{'*|*:*) log "trojan-нода пропущена: пустой или недопустимый пароль"; continue ;; esac
+            case "$tj_o" in ''|*[!0-9]*) log "trojan: не удалось разобрать порт"; continue ;; esac
+            echo "$line" | sed "s#^\([a-z0-9]*://\)[^@]*@#\1#" >> "${outfile%.json}.raw"
+            emit_node "$tj_nm" trojan "" "$tj_pw" "$tj_h" "$tj_o" "$tj_tr" "$tj_sec" "$tj_s" "$tj_pa" "$tj_hh" "$tj_sv" "$tj_au" "" ""
+            continue ;;
+        esac
+        case "$line" in socks://*|socks5://*|socks5h://*)
+            sk_b=$(echo "$line" | sed 's|^[a-z0-9]*://||;s|#.*||')
+            sk_nm=$(decode_name "$(echo "$line" | sed -n 's|.*#||p')")
+            case "$sk_b" in
+                *@*) sk_ui="${sk_b%%@*}"; sk_hp="${sk_b#*@}" ;;
+                *)   sk_ui=""; sk_hp="$sk_b" ;;
+            esac
+            case "$sk_ui" in ''|*:*) ;; *) sk_ui=$(b64u "$sk_ui") ;; esac
+            sk_hp=$(echo "$sk_hp" | sed 's|[/?].*||')
+            sk_h="${sk_hp%:*}"; sk_o="${sk_hp##*:}"
+            sk_u="${sk_ui%%:*}"; sk_pw="${sk_ui#*:}"; [ "$sk_u" = "$sk_ui" ] && sk_pw=""
+            case "$sk_u$sk_pw" in *'"'*|*'\'*|*,*|*'}'*|*'{'*|*:*|*'|'*) log "socks-нода пропущена: недопустимые символы"; continue ;; esac
+            case "$sk_o" in ''|*[!0-9]*) log "socks: не удалось разобрать порт"; continue ;; esac
+            [ -z "$sk_h" ] && { log "socks: пустой адрес"; continue; }
+            [ -z "$sk_nm" ] && sk_nm="SOCKS $sk_h"
+            echo "socks://-" >> "${outfile%.json}.raw"
+            emit_node "$sk_nm" socks "" "${sk_u}|${sk_pw}" "$sk_h" "$sk_o" "tcp" "none" "$sk_h" "/" "$sk_h" "" "" "" ""
+            continue ;;
+        esac
         case "$line" in ss://*)
             echo "ss://-" >> "${outfile%.json}.raw"
             ss_b=$(echo "$line" | sed 's|^ss://||;s|#.*||')
@@ -311,4 +387,5 @@ fix_json() {
 fix_json "$NODES_DIR/happ.json"
 fix_json "$NODES_DIR/remnawave.json"
 log "JSON очищен от артефактов"
+sh /etc/tibro/prune.sh
 sh /etc/tibro/resync.sh
