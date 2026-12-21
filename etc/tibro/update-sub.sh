@@ -88,6 +88,48 @@ parse_nodes_to_json() {
         line=$(echo "$line" | tr -d '\r\n ')
         [ -z "$line" ] && continue
         case "$line" in vless://*|hysteria2://*) echo "$line" | sed "s#^\([a-z0-9]*://\)[^@]*@#\1#" >> "${outfile%.json}.raw" ;; esac
+        case "$line" in ss://*)
+            echo "ss://-" >> "${outfile%.json}.raw"
+            ss_b=$(echo "$line" | sed 's|^ss://||;s|#.*||')
+            ss_nm=$(decode_name "$(echo "$line" | sed -n 's|.*#||p')")
+            case "$ss_b" in
+                *@*) ss_ui="${ss_b%%@*}"; ss_hp="${ss_b#*@}" ;;
+                *)   ss_dec=$(b64u "$ss_b"); ss_ui="${ss_dec%%@*}"; ss_hp="${ss_dec#*@}" ;;
+            esac
+            ss_ui=$(echo "$ss_ui" | sed 's/%3[Aa]/:/g;s/%2[Bb]/+/g;s/%2[Ff]/\//g;s/%3[Dd]/=/g')
+            case "$ss_ui" in *:*) ;; *) ss_ui=$(b64u "$ss_ui") ;; esac
+            ss_hp=$(echo "$ss_hp" | sed 's|[/?].*||')
+            ss_m="${ss_ui%%:*}"; ss_p="${ss_ui#*:}"
+            ss_h="${ss_hp%:*}"; ss_o="${ss_hp##*:}"
+            if [ -z "$ss_m" ] || [ -z "$ss_p" ] || [ -z "$ss_h" ] || [ -z "$ss_o" ] || [ "$ss_m" = "$ss_ui" ]; then
+                log "SS-нода пропущена: не удалось разобрать ссылку"; continue
+            fi
+            case "$ss_p$ss_m" in *'"'*|*'\'*|*,*|*'}'*|*'{'*|*:*|*'|'*)
+                log "SS-нода $ss_h пропущена: недопустимые символы в method/password"; continue ;;
+            esac
+            [ -z "$ss_nm" ] && ss_nm="SS $ss_h"
+            [ "$first" = "1" ] && first=0 || echo ',' >> "$outfile"
+            cat >> "$outfile" << EOF
+{
+  "name": "${ss_nm}",
+  "protocol": "shadowsocks",
+  "uuid": "",
+  "password": "${ss_m}|${ss_p}",
+  "host": "${ss_h}",
+  "port": ${ss_o},
+  "transport": "ss",
+  "security": "none",
+  "sni": "${ss_h}",
+  "path": "/",
+  "wsHost": "${ss_h}",
+  "serviceName": "",
+  "authority": "",
+  "up": "",
+  "down": ""
+}
+EOF
+            continue ;;
+        esac
 
         if echo "$line" | grep -q "^vless://"; then
             local uuid host port params name transport security sni path_v ws_host service authority

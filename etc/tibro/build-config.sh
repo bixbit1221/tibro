@@ -26,6 +26,18 @@ PROTOCOL=$(get_field "protocol")
 PASSWORD=$(get_field "password")
 UP=$(get_field "up")
 DOWN=$(get_field "down")
+SS_METHOD=""; SS_PASS=""
+if [ "$PROTOCOL" = "shadowsocks" ]; then
+    SS_METHOD="${PASSWORD%%|*}"; SS_PASS="${PASSWORD#*|}"
+    if [ -z "$SS_METHOD" ] || [ -z "$SS_PASS" ] || [ "$SS_METHOD" = "$PASSWORD" ]; then
+        echo "ОШИБКА: shadowsocks без method/password" >&2; exit 1
+    fi
+fi
+ss_outbound() {
+    printf '      "protocol": "shadowsocks",\n'
+    printf '      "settings": {"address": "%s", "port": %s, "method": "%s", "password": "%s"},\n' "$HOST" "$PORT" "$SS_METHOD" "$SS_PASS"
+    printf '      "streamSettings": {"network": "tcp"}\n'
+}
 [ -z "$PROTOCOL" ] && PROTOCOL="vless"
 RAW_FILE="${NODE_FILE%.json}.raw"
 XMODE=""; XEXTRA=""; XFM=""
@@ -148,7 +160,9 @@ printf '  ],\n'
 printf '  "outbounds": [\n'
 printf '    {\n'
 printf '      "tag": "proxy",\n'
-if [ "$PROTOCOL" = "hysteria2" ]; then
+if [ "$PROTOCOL" = "shadowsocks" ]; then
+    ss_outbound
+elif [ "$PROTOCOL" = "hysteria2" ]; then
     printf '      "protocol": "hysteria",\n'
     printf '      "settings": {"version": 2, "address": "%s", "port": %s},\n' "$HOST" "$PORT"
     printf '      "streamSettings": {\n'

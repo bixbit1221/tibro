@@ -6,3 +6,11 @@ fetch_sub() {
         [ -n "$d" ] && curl -s --connect-timeout 8 --max-time 25 --resolve "${h}:443:${d}" -A "xray" "$1" -o "$3"
     fi
 }
+
+b64u() {
+    x=$(echo "$1" | tr '_-' '/+' | tr -d '\r\n ')
+    r=$(( ${#x} % 4 ))
+    [ "$r" = 2 ] && x="${x}=="
+    [ "$r" = 3 ] && x="${x}="
+    b64decode "$x"
+}
