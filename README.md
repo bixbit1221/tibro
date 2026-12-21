@@ -131,3 +131,26 @@ Limitations: SIP003 plugins (`plugin=` parameter, for example v2ray-plugin or ob
 ## Failed subscription updates
 
 If a subscription request fails or returns no usable nodes (for example HTTP 404 after the link was changed or revoked), `update-sub.sh` keeps the previous node list instead of overwriting it with an empty one, and writes a warning to `tibro.log` (the text is in Russian: "subscription returned 0 nodes - old list kept"). A running xray keeps working in any case, because it uses the already generated config, not the node list.
+
+## Supported protocols
+
+Subscription links are parsed on every update, so new nodes appear in the provider tabs without any manual step.
+
+| Link | xray outbound | Notes |
+|------|---------------|-------|
+| `vless://` | vless | transports tcp (also with an HTTP header), ws, grpc (`mode=multi`), xhttp (`mode`, `extra`), httpupgrade, mkcp; security tls, reality (`pbk`, `sid`, `spx`, `pqv`), `flow`, `fp`, `alpn`, `allowInsecure`, VLESS encryption string, `fm` (finalmask) |
+| `vmess://` | vmess | base64 JSON link, same transports |
+| `trojan://` | trojan | same transports |
+| `ss://` | shadowsocks | SIP002 and the legacy fully base64 form |
+| `socks://`, `socks5://` | socks | optional user and password |
+| `hysteria2://`, `hy2://` | hysteria (v2) | |
+
+xray cannot run `tuic`, `hysteria` (v1), `anytls`, `ssr`, `wireguard` links, `naive`, `mieru`, `juicity` or `brook`. Such lines are skipped and a message is written to `tibro.log`.
+
+mKCP: current xray no longer accepts `header` and `seed` inside `kcpSettings`. Tibro maps `headerType` and `seed` of a link to `finalmask` (`header-*`, `mkcp-aes128gcm`); if the link carries `fm`, that object is used as is.
+
+How much of this has been tested: the generated config for every protocol above is checked offline with `xray run -test`. Live traffic has been verified for vless over xhttp, ws and grpc and for Shadowsocks; vmess, trojan, socks, kcp and reality are covered by the offline check only. Shadowsocks prints a deprecation warning in recent xray versions.
+
+## Removing a subscription
+
+Clear the subscription URL in the provider tab and press the save button (the page asks for confirmation). `prune.sh` then empties that provider's node list, removes its watchdog bans and its address override, and if that provider was the active one the watchdog immediately moves to a working node of another provider.
