@@ -24,6 +24,12 @@ do_switch() {
         return 1
     fi
 
+    if ! { sh /etc/tibro/build-config.sh "$NODE_FILE" "$NODE_IDX" > /tmp/sw_cfg.json 2>/dev/null && xray run -test -c /tmp/sw_cfg.json 2>&1 | grep -q "Configuration OK"; }; then
+        log "ОШИБКА: конфиг ноды $PROVIDER/$NODE_IDX не прошёл xray -test - переключение отменено"
+        rm -f /tmp/sw_cfg.json
+        return 1
+    fi
+    rm -f /tmp/sw_cfg.json
     save_active
     log "Переключение на провайдер=$PROVIDER нода=$NODE_IDX, перезапуск через procd..."
 

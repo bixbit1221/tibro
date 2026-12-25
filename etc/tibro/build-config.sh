@@ -44,7 +44,7 @@ FP=$(q fp); [ -z "$FP" ] && FP="chrome"
 ALPN_RAW=$(urldec "$(q alpn)")
 FLOW=$(q flow)
 PIN=$(q pinSHA256); case "$PIN" in *[!0-9a-fA-F]*) PIN="" ;; esac; [ "${#PIN}" -eq 64 ] || PIN=""
-PINFRAG=""; [ -n "$PIN" ] && PINFRAG=", \"pinnedPeerCertSha256\": [\"$PIN\"]"
+PINFRAG=""; [ -n "$PIN" ] && PINFRAG=", \"pinnedPeerCertSha256\": \"$PIN\""
 ENC=$(urldec "$(q encryption)"); [ -z "$ENC" ] && ENC="none"
 PBK=$(q pbk); SID=$(q sid); SPX=$(urldec "$(q spx)"); PQV=$(urldec "$(q pqv)")
 HDR=$(q headerType); KSEED=$(q seed)

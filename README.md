@@ -156,3 +156,5 @@ How much of this has been tested: the generated config for every protocol above 
 Clear the subscription URL in the provider tab and press the save button (the page asks for confirmation). `prune.sh` then empties that provider's node list, removes its watchdog bans and its address override, and if that provider was the active one the watchdog immediately moves to a working node of another provider.
 
 Hysteria2 links: the port may be followed by a slash (`hysteria2://auth@host:443/?sni=...`), and `pinSHA256` is passed to xray as `pinnedPeerCertSha256` (certificate pinning). Live traffic with a pinned certificate has not been verified yet; the generated config passes `xray run -test`.
+
+`switch-node.sh` now builds the config of the target node and runs `xray run -test` before switching. If the config is invalid the switch is cancelled and an error is written to `tibro.log`, so a node that xray cannot parse can no longer take the router offline. In current xray `pinnedPeerCertSha256` is a string, not an array.
