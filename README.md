@@ -154,3 +154,5 @@ How much of this has been tested: the generated config for every protocol above 
 ## Removing a subscription
 
 Clear the subscription URL in the provider tab and press the save button (the page asks for confirmation). `prune.sh` then empties that provider's node list, removes its watchdog bans and its address override, and if that provider was the active one the watchdog immediately moves to a working node of another provider.
+
+Hysteria2 links: the port may be followed by a slash (`hysteria2://auth@host:443/?sni=...`), and `pinSHA256` is passed to xray as `pinnedPeerCertSha256` (certificate pinning). Live traffic with a pinned certificate has not been verified yet; the generated config passes `xray run -test`.

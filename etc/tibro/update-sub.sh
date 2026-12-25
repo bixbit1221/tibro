@@ -226,7 +226,7 @@ EOF
 
             uuid=$(echo "$line"      | sed 's|vless://||;s|@.*||')
             host=$(echo "$line"      | sed 's|vless://[^@]*@||;s|:.*||')
-            port=$(echo "$line"      | sed 's|vless://[^@]*@[^:]*:||;s|[?#].*||')
+            port=$(echo "$line"      | sed 's|vless://[^@]*@[^:]*:||;s|[/?#].*||')
             params=$(echo "$line"    | sed 's|[^?]*?||;s|#.*||')
             name=$(decode_name "$(echo "$line" | sed 's|.*#||')")
 
@@ -271,7 +271,7 @@ EOF
 
             password=$(echo "$line" | sed 's|hysteria2://||;s|@.*||' | sed 's/%2B/+/g;s/%2F/\//g;s/%3D/=/g')
             host=$(echo "$line"     | sed 's|hysteria2://[^@]*@||;s|:.*||')
-            port=$(echo "$line"     | sed 's|hysteria2://[^@]*@[^:]*:||;s|[?#].*||')
+            port=$(echo "$line"     | sed 's|hysteria2://[^@]*@[^:]*:||;s|[/?#].*||')
             params=$(echo "$line"   | sed 's|[^?]*?||;s|#.*||')
             name=$(decode_name "$(echo "$line" | sed 's|.*#||')")
 
